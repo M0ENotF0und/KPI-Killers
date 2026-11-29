@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% from '_thumb.html' import thumb %}
+{% block title %}IT Recommender - Right laptop. Right price.{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block body %}
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Right laptop.<span>Right price, landed in Nairobi.</span></h1>
+      <p class="lead">Tell us who you are and what you need. We rank laptops by value and compare the local shelf price with what the same machine really costs when you bring it in from Dubai, duty, freight and VAT included.</p>
+      <div class="cta">
+        {% if home %}
+          <a class="btn lg" href="{{ home }}">Open my dashboard</a>
+        {% else %}
+          <a class="btn lg" href="{{ url_for('register') }}">Get my recommendation</a>
+          <a class="btn lg ghost" href="{{ url_for('login') }}">Log in</a>
+        {% endif %}
+      </div>
+      <div class="proof">
+        <div><b>{{ stats.laptops }}</b>laptop listings</div>
+        <div><b>{{ stats.vendors }}</b>vendors, Nairobi and Dubai</div>
+        <div><b>{{ stats.live }}</b>live-synced prices</div>
+      </div>
+    </div>
+
+    <div class="calc" id="calc"
+         data-fx="{{ p.fx_aed_kes.value }}" data-duty="{{ p.duty.value }}" data-vat="{{ p.vat.value }}" data-freight="{{ p.freight.value }}">
+      <h2>What does a Dubai laptop really cost?</h2>
+      <p class="muted">Rates are the ones our admin currently maintains.</p>
+      <div class="two">
+        <div><label for="aed">Dubai price (AED)</label><input id="aed" type="number" min="0" step="50" value="2400" inputmode="decimal"></div>
+        <div><label for="kes">Local price (KES)</label><input id="kes" type="number" min="0" step="1000" value="{{ (picks[0].model.local.total|int) if picks and picks[0].model.local else 105000 }}" inputmode="decimal"></div>
+      </div>
+      <div class="cmp" aria-live="polite">
+        <div class="line l"><span>Local</span><div class="track"><div class="fill" id="barL"></div></div><b id="outL"></b></div>
+        <div class="line d"><span>Dubai</span><div class="track"><div class="fill" id="barD"></div></div><b id="outD"></b></div>
+      </div>
+      <table>
+        <tr><td>Price in KES</td><td id="cBase"></td></tr>
+        <tr><td>Import duty ({{ (p.duty.value*100)|round(1) }}%)</td><td id="cDuty"></td></tr>
+        <tr><td>Freight</td><td id="cFreight"></td></tr>
+        <tr><td>VAT ({{ (p.vat.value*100)|round(1) }}%)</td><td id="cVat"></td></tr>
+        <tr><th>Landed total</th><th id="cTotal"></th></tr>
+      </table>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </div>
+</header>
+
+{% if picks %}
+<section class="blk" id="picks">
+  <div class="wrap">
+    <h2>Good value right now</h2>
+    <p class="sub">The best performance per shilling in the current catalogue, whether it comes from a Nairobi shelf or a Dubai warehouse.</p>
+    <div class="picks">
+      {% for r in picks %}{% set m = r.model %}{% set s = m.specs %}
+      <article class="pick">
+        {{ thumb(m.image, m.name) }}
+        <h3>{{ m.name }}</h3>
+        <span class="muted">{{ s.os }} &middot; {{ s.ram_gb }}GB RAM &middot; {{ s.storage_gb }}GB &middot; {{ s.battery_hrs }}h battery{% if s.battery_wh %} ({{ s.battery_wh|round(0)|int }}Wh){% endif %} &middot; {{ s.weight_kg }}kg</span>
+        <div class="price">KES {{ r.unit|kes }}</div>
+        <div><span class="tag {{ 'live' if r.best_k == 'dubai' }}">{{ 'Dubai, landed' if r.best_k == 'dubai' else 'Local' }}</span> <span class="muted">{{ m[r.best_k].vendor }}</span></div>
+        <a class="btn sec" href="{{ home or url_for('register') }}">{{ 'Find laptops like this' if home else 'Match me with one' }}</a>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="blk" id="how" style="background:#fff">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Three minutes from sign-up to a shortlist you can take to a shop, or order online.</p>
+    <ol class="steps">
+      <li><b>Describe your scenario</b>Course and workload, team size and budget, or daily needs. Each account type gets its own short form.</li>
+      <li><b>We match and rank</b>Rules set a minimum spec for your use, then every laptop that fits is scored on performance per shilling.</li>
+      <li><b>Compare local vs Dubai</b>See the shelf price next to the landed cost, with the duty, freight and VAT shown line by line. Save it, or export a PDF.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="blk">
+  <div class="wrap">
+    <h2>Built for how you buy</h2>
+    <p class="sub">Pick the account that matches you when you sign up.</p>
+    <div class="roles">
+      <div class="role"><h3>Students</h3><p>Computer Science needs more RAM than a Business degree. Tell us your course and workload and we will not recommend a laptop that struggles by second year.</p></div>
+      <div class="role"><h3>Businesses</h3><p>Equipping a team of twelve on a department budget? We split it per seat, check stock for the whole order, and can limit sourcing to local or Dubai.</p></div>
+      <div class="role"><h3>Everyone else</h3><p>Streaming, gaming or editing video. Choose a price band and a form factor, and we do the spec work.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Stop guessing what it will cost at the door</h2>
+    <p>Free to use. Your scenarios and wishlist are saved to your account.</p>
+    {% if home %}<a class="btn sec lg" href="{{ home }}">Open my dashboard</a>
+    {% else %}<a class="btn sec lg" href="{{ url_for('register') }}">Create a free account</a>{% endif %}
+  </div>
+</section>
+
+<footer class="site wrap">
+  Landed-cost rates are estimates; verify with your clearing agent before you buy.
+  {% if stats.synced %}&middot; Catalogue last synced {{ stats.synced|dt }}{% endif %}
+  &middot; <a href="{{ url_for('help_page') }}">Help</a>
+</footer>
+
+<script>
+(function () {
+  var c = document.getElementById('calc'); if (!c) return;
+  var fx = +c.dataset.fx, duty = +c.dataset.duty, vat = +c.dataset.vat, freight = +c.dataset.freight;
+  var $ = function (id) { return document.getElementById(id); };
+  var n = function (v) { return Math.round(v).toLocaleString('en-KE'); };
+  function calc() {
+    var aed = Math.max(0, parseFloat($('aed').value) || 0), local = Math.max(0, parseFloat($('kes').value) || 0);
+    var base = aed * fx, d = base * duty, f = aed > 0 ? freight : 0, v = (base + d + f) * vat, total = base + d + f + v;
+    $('cBase').textContent = n(base); $('cDuty').textContent = n(d); $('cFreight').textContent = n(f); $('cVat').textContent = n(v);
+    $('cTotal').textContent = 'KES ' + n(total); $('outL').textContent = 'KES ' + n(local); $('outD').textContent = 'KES ' + n(total);
+    var mx = Math.max(total, local, 1);
+    $('barL').style.width = (local / mx * 100) + '%'; $('barD').style.width = (total / mx * 100) + '%';
+    var diff = local - total, el = $('verdict');
+    if (!aed || !local) { el.textContent = 'Enter both prices to compare.'; el.className = 'verdict bad'; return; }
+    el.className = 'verdict' + (diff > 0 ? '' : ' bad');
+    el.textContent = diff > 0 ? 'Dubai saves you about KES ' + n(diff) + ' (' + Math.round(diff / local * 100) + '%).'
+                              : 'Buying locally is cheaper by about KES ' + n(-diff) + '.';
+  }
+  ['aed', 'kes'].forEach(function (id) { $(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+{% endblock %}

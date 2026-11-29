@@ -1,0 +1,49 @@
+{% extends 'admin/layout.html' %}
+{% block content %}
+<h1>Live catalogue sync</h1>
+<p class="muted">Pulls laptop listings, prices, stock and product photos from vendor websites into the catalogue ({{ live }} live items so far). It obeys each site's robots.txt, waits {{ cfg.DELAY|int }}s between requests, and stops on any bot check. Prices from Dubai sites are stored in AED.</p>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <b>Sources</b>
+  <div class="pills">
+    {% for k, s in sites.items() %}
+      <label><input type="checkbox" name="sites" value="{{ k }}" {{ 'checked' if k in cfg.DEFAULT_SITES }}> {{ s.vendor }} <span class="muted">({{ s.currency }})</span></label>
+    {% endfor %}
+  </div>
+  <b>Categories</b>
+  <div class="pills">
+    {% for c in queries %}
+      <label><input type="checkbox" name="cats" value="{{ c }}" {{ 'checked' if c == 'Laptop' }}> {{ c }}s</label>
+    {% endfor %}
+  </div>
+  <div class="grid g2">
+    <div><label for="pages">Result pages per search</label><input id="pages" type="number" name="pages" min="1" max="5" value="{{ cfg.DEFAULT_PAGES }}"></div>
+    <div><label for="limit">Max listings per site</label><input id="limit" type="number" name="limit" min="1" max="200" value="{{ cfg.DEFAULT_LIMIT }}"></div>
+  </div>
+  <p><button class="btn" id="go" {{ 'disabled' if sync.running }}>Run sync</button>
+     <span class="muted" id="state">{{ 'Running...' if sync.running else ('Last run finished ' ~ (sync.finished|dt) if sync.finished else 'Not run yet in this session.') }}</span></p>
+  <div class="muted">Command line equivalent: <code>python -m scraper.sync --sites microless newegg --pages 2 --limit 40</code></div>
+</form>
+
+<div class="card">
+  <b>Progress</b>
+  <pre class="log" id="log">{{ sync.log|join('\n') or 'Nothing yet.' }}</pre>
+  <div id="result" class="muted"></div>
+</div>
+
+<script>
+(function () {
+  var log = document.getElementById('log'), st = document.getElementById('state'), go = document.getElementById('go'), res = document.getElementById('result');
+  function poll() {
+    fetch('{{ url_for("admin_sync_status") }}', {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (d) {
+      log.textContent = d.log.length ? d.log.join('\n') : 'Nothing yet.'; log.scrollTop = log.scrollHeight;
+      go.disabled = d.running; st.textContent = d.running ? 'Running...' : st.textContent.replace('Running...', 'Finished.');
+      if (d.result) res.textContent = d.result.new + ' new, ' + d.result.updated + ' updated, ' + d.result.price_changes + ' price changes, ' + d.result.images + ' images, ' + d.result.skipped + ' skipped, ' + d.result.errors + ' errors.';
+      if (d.running) setTimeout(poll, 2000);
+    }).catch(function () { setTimeout(poll, 5000); });
+  }
+  {% if sync.running or sync.result %}poll();{% endif %}
+})();
+</script>
+{% endblock %}

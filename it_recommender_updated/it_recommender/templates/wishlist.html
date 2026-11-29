@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_thumb.html' import thumb %}
+{% block body %}
+<h1>Wishlist</h1>
+<div class="card">
+  <table>
+    <tr>
+      <th colspan="2">Laptop</th>
+      <th>Vendor</th>
+      <th>Price</th>
+      <th></th>
+    </tr>
+    {% for r in rows %}
+      <tr>
+        <td style="width:72px">{{ thumb(r.image_url or r.image_src, '', 'sm') }}</td>
+        <td>{{ jl(r.specs).model }}</td>
+        <td>{{ r.vendor }} ({{ r.hub }})</td>
+        <td>{{ r.currency }} {{ r.price|kes }}</td>
+        <td>
+          <a href="{{ r.source_url or r.purchase_url }}" target="_blank" rel="noopener">Buy</a>
+          <form class="inline" method="post" action="{{ url_for('wishlist_del', sid=r.saved_id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn red sm">Remove</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="5">Nothing saved yet.</td>
+      </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

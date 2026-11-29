@@ -1,0 +1,6 @@
+Flask>=3.0
+PyJWT>=2.8
+reportlab>=4.0
+requests>=2.31
+beautifulsoup4>=4.12
+psycopg2-binary>=2.9   # only needed for PostgreSQL
