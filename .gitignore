@@ -1,0 +1,6 @@
+__pycache__/
+*.db
+.secret_key
+backups/backup_*.json
+static/product_images/*
+!static/product_images/.gitkeep
